@@ -174,15 +174,11 @@
         }
         .file-list-header {
             display: flex;
-            justify-content: space-between;
+            justify-content: flex-end;
             align-items: center;
             margin-bottom: 6px;
             padding-bottom: 4px;
             border-bottom: 1px solid #f0f0f0;
-        }
-        .file-list-title {
-            font-size: 13px;
-            color: #666;
         }
         .clear-files-btn {
             font-size: 12px;
@@ -243,6 +239,12 @@
             border: 1px solid #ddd;
             border-radius: 8px;
             font-size: 15px;
+            text-align: center;
+        }
+        .pwd-input::placeholder,
+        .login-box input::placeholder,
+        .pwd-box input::placeholder {
+            text-align: center;
         }
         .upload-btn {
             padding: 10px 20px;
@@ -473,6 +475,118 @@
         .custom-alert-btn:hover {
             background: #2980b9;
         }
+        /* ===== 内容上传 / 查看 ===== */
+        .content-textarea {
+            width: 100%;
+            max-width: 500px;
+            min-height: 160px;
+            padding: 10px 12px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 15px;
+            line-height: 1.6;
+            color: #2c3e50;
+            resize: vertical;
+            outline: none;
+            font-family: inherit;
+        }
+        .content-textarea:focus { border-color: #3498db; }
+        .content-textarea::placeholder {
+            text-align: center;
+            line-height: 140px;
+            color: #999;
+        }
+        .content-textarea:disabled {
+            background: #f1f2f6;
+            border-color: #e0e0e0;
+            cursor: not-allowed;
+            resize: none;
+        }
+        .custom-file-btn.is-disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
+            background: #f1f2f6;
+            border-color: #bdc3c7;
+        }
+        .custom-file-btn.is-disabled #fileInput {
+            cursor: not-allowed;
+        }
+        .content-info {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            margin-right: 10px;
+        }
+        .content-title {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            font-weight: 500;
+            font-size: 14px;
+            color: #2c3e50;
+        }
+        .content-meta {
+            font-size: 12px;
+            color: #95a5a6;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .content-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.6);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 10000;
+            padding: 20px;
+        }
+        .content-modal-box {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+            width: 100%;
+            max-width: 680px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .content-modal-title {
+            color: #2c3e50;
+            font-size: 18px;
+            font-weight: 600;
+            text-align: center;
+            word-break: break-all;
+        }
+        .content-view {
+            width: 100%;
+            max-height: 60vh;
+            overflow: auto;
+            background: #f8f9fa;
+            border: 1px solid #ecf0f1;
+            border-radius: 8px;
+            padding: 12px;
+            font-size: 14px;
+            line-height: 1.7;
+            color: #2c3e50;
+            white-space: pre-wrap;
+            word-break: break-word;
+            margin: 0;
+            user-select: text;
+            -webkit-user-select: text;
+        }
+        .content-modal-btns {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+        }
     </style>
 </head>
 <body>
@@ -491,6 +605,9 @@
     <div class="upload-section" id="uploadSection">
         <h3>文件上传</h3>
         <div class="upload-area">
+            <div class="pwd-input-wrapper">
+                <input type="text" id="uploadTitle" class="pwd-input" placeholder="标题（必填）" maxlength="60">
+            </div>
             <div class="file-select-wrapper">
                 <label class="custom-file-btn">点击选择文件
                     <input type="file" id="fileInput" multiple>
@@ -498,17 +615,17 @@
             </div>
             <div class="file-list-container">
                 <div class="file-list-header">
-                    <span class="file-list-title">已选择文件</span>
                     <button class="clear-files-btn" id="clearFilesBtn" onclick="clearAllFiles()" disabled>清空所有</button>
                 </div>
                 <div class="selected-files" id="selectedFilesList">
                     <div class="no-files-text">未选择文件</div>
                 </div>
             </div>
+            <textarea id="contentText" class="content-textarea" placeholder="请输入文本内容"></textarea>
             <div class="pwd-input-wrapper">
                 <input type="text" id="uploadPwd" class="pwd-input" placeholder="提取密码（选填）">
             </div>
-            <button id="uploadBtn" class="upload-btn" onclick="uploadToCloud()" disabled>上传文件</button>
+            <button id="uploadBtn" class="upload-btn" onclick="uploadToCloud()" disabled>上传</button>
             <div class="progress-bar" id="progressBar">
                 <div class="progress" id="progress"></div>
             </div>
@@ -531,6 +648,17 @@
         </div>
     </div>
 </div>
+<!-- 内容查看弹窗 -->
+<div class="content-modal" id="contentModal">
+    <div class="content-modal-box">
+        <div class="content-modal-title" id="contentModalTitle"></div>
+        <pre class="content-view" id="contentView"></pre>
+        <div class="content-modal-btns">
+            <button class="confirm-btn" onclick="copyContent()">复制内容</button>
+            <button class="cancel-btn" onclick="closeContentModal()">关闭</button>
+        </div>
+    </div>
+</div>
 
 <script src="https://unpkg.com/cos-js-sdk-v5/dist/cos-js-sdk-v5.min.js"></script>
 <script>
@@ -548,12 +676,28 @@
     const ADMIN_CRED = { user: "admin", pwd: "admin" };
     const cos1 = new COS({ SecretId, SecretKey });
     const cos2 = new COS({ SecretId, SecretKey });
+    const SHARE_PREFIX = 'public-share/';
+    const CONTENT_PREFIX = 'public-content/';
+    const TITLE_SEP = '@@';
     let isAdminLogin = false;
     let currentDownloadFile = null;
     let selectedFiles = [];
-    const isApkFile = (fileName) => {
-        return fileName.toLowerCase().endsWith('.apk');
+    let currentViewText = '';
+
+    /* ===== 基础工具 ===== */
+    const isApkFile = (fileName) => fileName.toLowerCase().endsWith('.apk');
+    const pad2 = (n) => String(n).padStart(2, '0');
+    const formatTime = (ts) => {
+        const d = new Date(ts);
+        return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
     };
+    const formatSize = (size) => {
+        if (size == null) return '';
+        if (size < 1024) return size + ' B';
+        if (size < 1024 * 1024) return (size / 1024).toFixed(1) + ' KB';
+        return (size / 1024 / 1024).toFixed(2) + ' MB';
+    };
+    const sanitizeTitle = (title) => title.replace(/[\\/]/g, '_').replace(/@@/g, '_');
     const customAlert = (text) => {
         document.getElementById('customAlertText').innerText = text;
         document.getElementById('customAlertModal').style.display = 'flex';
@@ -561,22 +705,61 @@
     const closeCustomAlert = () => {
         document.getElementById('customAlertModal').style.display = 'none';
     };
-    window.onload = () => {
-        loadAllCloudFiles();
-        document.getElementById('fileInput').addEventListener('change', handleFileSelect);
+
+    /* ===== Key 解析（兼容旧数据）===== */
+    // 旧分享文件：public-share/密码_时间戳_文件名
+    // 新分享文件：public-share/密码_时间戳_标题@@文件名
+    // 文本内容：  public-content/密码_时间戳_标题.txt
+    const splitKeyBase = (key) => {
+        const full = key.replace(/^public-(share|content)\//, '');
+        const i1 = full.indexOf('_');
+        const pwd = i1 >= 0 ? full.slice(0, i1) : '';
+        const rest1 = i1 >= 0 ? full.slice(i1 + 1) : full;
+        const i2 = rest1.indexOf('_');
+        const rest2 = i2 >= 0 ? rest1.slice(i2 + 1) : rest1;
+        return { pwd, rest2 };
     };
-    const updatePageLayout = () => {
-        const uploadSection = document.getElementById('uploadSection');
-        const container = document.querySelector('.container');
-        if (isAdminLogin) {
-            uploadSection.style.display = 'none';
-            container.style.gap = '10px';
-        } else {
-            uploadSection.style.display = 'block';
-            container.style.gap = '15px';
+    const parseShareItem = (key) => {
+        const { pwd, rest2 } = splitKeyBase(key);
+        const sep = rest2.indexOf(TITLE_SEP);
+        if (sep >= 0) {
+            return {
+                pwd,
+                title: rest2.slice(0, sep) || '未命名',
+                fileName: rest2.slice(sep + TITLE_SEP.length) || '未命名文件',
+                legacy: false
+            };
         }
+        return { pwd, title: rest2 || '未命名', fileName: rest2 || '未命名文件', legacy: true };
+    };
+    const parseContentKey = (key) => {
+        const { pwd, rest2 } = splitKeyBase(key);
+        let title = rest2;
+        if (title.toLowerCase().endsWith('.txt')) title = title.slice(0, -4);
+        return { pwd, title: title || '未命名内容' };
+    };
+
+    /* ===== 文件选择 ===== */
+    const syncUploadBtn = () => {
+        const btn = document.getElementById('uploadBtn');
+        const contentInput = document.getElementById('contentText');
+        const fileInput = document.getElementById('fileInput');
+        const fileLabel = document.querySelector('.custom-file-btn');
+        const hasFiles = selectedFiles.length > 0;
+        const hasContent = !!contentInput.value.trim();
+        // 文件和内容互斥：一方已有内容时，另一方禁止添加
+        contentInput.disabled = hasFiles;
+        contentInput.placeholder = hasFiles ? '已选择文件，无法再添加文本内容' : '请输入文本内容';
+        fileInput.disabled = hasContent;
+        fileLabel.classList.toggle('is-disabled', hasContent);
+        btn.disabled = !hasFiles && !hasContent;
     };
     const handleFileSelect = (e) => {
+        if (document.getElementById('contentText').value.trim()) {
+            customAlert('已输入文本内容，无法再添加文件');
+            e.target.value = '';
+            return;
+        }
         if (!e.target.files.length) return;
         Array.from(e.target.files).forEach(file => {
             const isDuplicate = selectedFiles.some(f =>
@@ -585,8 +768,8 @@
             if (!isDuplicate) selectedFiles.push(file);
         });
         updateFileListDisplay();
-        document.getElementById('uploadBtn').disabled = false;
         document.getElementById('clearFilesBtn').disabled = false;
+        syncUploadBtn();
         e.target.value = '';
     };
     const updateFileListDisplay = () => {
@@ -605,17 +788,28 @@
     const removeFile = (index) => {
         selectedFiles.splice(index, 1);
         updateFileListDisplay();
-        if (!selectedFiles.length) {
-            document.getElementById('uploadBtn').disabled = true;
-            document.getElementById('clearFilesBtn').disabled = true;
-        }
+        if (!selectedFiles.length) document.getElementById('clearFilesBtn').disabled = true;
+        syncUploadBtn();
     };
     const clearAllFiles = () => {
         if (!confirm('确定清空所有已选的文件吗？')) return;
         selectedFiles = [];
         updateFileListDisplay();
-        document.getElementById('uploadBtn').disabled = true;
         document.getElementById('clearFilesBtn').disabled = true;
+        syncUploadBtn();
+    };
+
+    /* ===== 登录 ===== */
+    const updatePageLayout = () => {
+        const uploadSection = document.getElementById('uploadSection');
+        const container = document.querySelector('.container');
+        if (isAdminLogin) {
+            uploadSection.style.display = 'none';
+            container.style.gap = '10px';
+        } else {
+            uploadSection.style.display = 'block';
+            container.style.gap = '15px';
+        }
     };
     const openLoginModal = () => {
         document.getElementById('loginModal').style.display = 'flex';
@@ -643,117 +837,209 @@
         loadAllCloudFiles();
     };
 
+    /* ===== 上传（文件 + 文本内容 一次提交）===== */
     const uploadToCloud = async () => {
+        const titleInput = document.getElementById('uploadTitle');
         const pwdInput = document.getElementById('uploadPwd');
+        const contentInput = document.getElementById('contentText');
         const btn = document.getElementById('uploadBtn');
         const progress = document.getElementById('progress');
         const bar = document.getElementById('progressBar');
-        const pwd = pwdInput.value.trim() || '';
-        if (!selectedFiles.length) {
-            customAlert('请选择文件！');
+        const title = sanitizeTitle(titleInput.value.trim());
+        const pwd = pwdInput.value.trim();
+        const content = contentInput.value;
+        const hasContent = !!content.trim();
+        if (!title) {
+            customAlert('请输入标题！');
+            titleInput.focus();
             return;
         }
+        if (!selectedFiles.length && !hasContent) {
+            customAlert('请选择文件或输入文本内容！');
+            return;
+        }
+        const ts = Date.now();
+        const filesToUpload = selectedFiles.slice();
+        const totalSteps = filesToUpload.length + (hasContent ? 1 : 0);
+        let doneSteps = 0;
+        let okCount = 0;
+        let failCount = 0;
+        const uploadedSet = new Set();
+        let contentSuccess = false;
+        const stepDone = () => {
+            doneSteps++;
+            progress.style.width = Math.round(doneSteps / totalSteps * 100) + '%';
+        };
         btn.disabled = true;
         bar.style.display = 'block';
         progress.style.width = '0%';
         try {
-            const totalFiles = selectedFiles.length;
-            let uploadedFiles = 0;
-            for (const file of selectedFiles) {
+            for (const file of filesToUpload) {
                 const isApk = isApkFile(file.name);
                 const cosInstance = isApk ? cos2 : cos1;
                 const bucketConfig = isApk ? BUCKET2 : BUCKET1;
-                const key = `public-share/${pwd}_${Date.now()}_${file.name}`;
-                await cosInstance.putObject({
-                    Bucket: bucketConfig.name,
-                    Region: bucketConfig.region,
-                    Key: key,
-                    Body: file,
-                    onProgress: (p) => {
-                        const overallProgress = (uploadedFiles + p.percent) / totalFiles * 100;
-                        progress.style.width = Math.round(overallProgress) + '%';
-                    }
-                });
-                uploadedFiles++;
+                const key = `${SHARE_PREFIX}${pwd}_${ts}_${title}${TITLE_SEP}${file.name}`;
+                try {
+                    await cosInstance.putObject({
+                        Bucket: bucketConfig.name,
+                        Region: bucketConfig.region,
+                        Key: key,
+                        Body: file,
+                        onProgress: (p) => {
+                            const overall = (doneSteps + (p.percent || 0) / 100) / totalSteps * 100;
+                            progress.style.width = Math.round(overall) + '%';
+                        }
+                    });
+                    uploadedSet.add(file);
+                    okCount++;
+                } catch (err) {
+                    failCount++;
+                    console.error('文件上传失败：', file.name, err);
+                }
+                stepDone();
             }
-            customAlert(`上传成功！共上传 ${totalFiles} 个文件`);
-            selectedFiles = [];
-            updateFileListDisplay();
-            pwdInput.value = '';
-            document.getElementById('clearFilesBtn').disabled = true;
-            loadAllCloudFiles();
-        } catch (err) {
-            console.error('上传失败：', err);
-            customAlert('部分文件上传失败，请重试');
+            if (hasContent) {
+                const key = `${CONTENT_PREFIX}${pwd}_${ts}_${title}.txt`;
+                try {
+                    await cos1.putObject({
+                        Bucket: BUCKET1.name,
+                        Region: BUCKET1.region,
+                        Key: key,
+                        Body: content,
+                        ContentType: 'text/plain; charset=utf-8'
+                    });
+                    contentSuccess = true;
+                    okCount++;
+                } catch (err) {
+                    failCount++;
+                    console.error('内容上传失败：', err);
+                }
+                stepDone();
+            }
+            if (uploadedSet.size) {
+                selectedFiles = selectedFiles.filter(f => !uploadedSet.has(f));
+                updateFileListDisplay();
+                document.getElementById('clearFilesBtn').disabled = selectedFiles.length === 0;
+            }
+            if (contentSuccess) contentInput.value = '';
+            if (failCount === 0) {
+                titleInput.value = '';
+                pwdInput.value = '';
+                customAlert(`上传成功！共上传 ${okCount} 项`);
+            } else if (okCount > 0) {
+                customAlert(`成功 ${okCount} 项，失败 ${failCount} 项，请重试失败项`);
+            } else {
+                customAlert('上传失败，请重试');
+            }
+            if (okCount > 0) loadAllCloudFiles();
         } finally {
             bar.style.display = 'none';
             progress.style.width = '0%';
-            if (selectedFiles.length > 0) btn.disabled = false;
+            syncUploadBtn();
         }
     };
+
+    /* ===== 列表（文件 + 内容合并，按时间倒序）===== */
     const loadAllCloudFiles = async () => {
         const listEl = document.getElementById('fileList');
         listEl.innerHTML = '<div class="empty-tip">加载中...</div>';
         try {
-            const data1 = await cos1.getBucket({
-                Bucket: BUCKET1.name,
-                Region: BUCKET1.region,
-                Prefix: 'public-share/'
+            const results = await Promise.allSettled([
+                cos1.getBucket({ Bucket: BUCKET1.name, Region: BUCKET1.region, Prefix: SHARE_PREFIX }),
+                cos2.getBucket({ Bucket: BUCKET2.name, Region: BUCKET2.region, Prefix: SHARE_PREFIX }),
+                cos1.getBucket({ Bucket: BUCKET1.name, Region: BUCKET1.region, Prefix: CONTENT_PREFIX })
+            ]);
+            if (!results.some(r => r.status === 'fulfilled')) throw new Error('所有列表请求均失败');
+            const pick = (i) => results[i].status === 'fulfilled' ? (results[i].value.Contents || []) : [];
+            const items = [];
+            pick(0).forEach(it => {
+                if (it && it.Key && it.Key.startsWith(SHARE_PREFIX) && !it.Key.endsWith('/')) {
+                    items.push({ key: it.Key, size: it.Size, time: it.LastModified, type: 'file', bucketType: 'normal' });
+                }
             });
-            const data2 = await cos2.getBucket({
-                Bucket: BUCKET2.name,
-                Region: BUCKET2.region,
-                Prefix: 'public-share/'
+            pick(1).forEach(it => {
+                if (it && it.Key && it.Key.startsWith(SHARE_PREFIX) && !it.Key.endsWith('/')) {
+                    items.push({ key: it.Key, size: it.Size, time: it.LastModified, type: 'file', bucketType: 'apk' });
+                }
             });
-            const filesFromBucket1 = (data1.Contents || []).map(item => ({
-                ...item,
-                bucketType: 'normal'
-            }));
-            const filesFromBucket2 = (data2.Contents || []).map(item => ({
-                ...item,
-                bucketType: 'apk'
-            }));
-            const allFiles = [...filesFromBucket1, ...filesFromBucket2];
-            const validFiles = allFiles.filter(item => {
-                if (!item?.Key) return false;
-                const key = item.Key.trim();
-                if (!key || !key.startsWith('public-share/')) return false;
-                const full = key.replace('public-share/', '');
-                const underIdx = full.indexOf('_');
-                const rest = underIdx >= 0 ? full.substring(underIdx + 1) : full;
-                const fileName = rest.split('_').slice(1).join('_') || rest;
-                return !!fileName.trim();
+            pick(2).forEach(it => {
+                if (it && it.Key && it.Key.startsWith(CONTENT_PREFIX) && !it.Key.endsWith('/')) {
+                    items.push({ key: it.Key, size: it.Size, time: it.LastModified, type: 'content', bucketType: 'content' });
+                }
             });
-            listEl.innerHTML = '';
-            if (!validFiles.length) {
+            items.sort((a, b) => new Date(b.time) - new Date(a.time));
+            if (!items.length) {
                 listEl.innerHTML = '<div class="empty-tip">暂无文件</div>';
                 return;
             }
-            validFiles.forEach(item => {
-                const full = item.Key.replace('public-share/', '');
-                const underIdx = full.indexOf('_');
-                const fileName = underIdx >= 0
-                    ? full.substring(underIdx + 1).split('_').slice(1).join('_') || full.substring(underIdx + 1)
-                    : full;
+            listEl.innerHTML = '';
+            items.forEach(item => {
                 const div = document.createElement('div');
                 div.className = 'file-item';
-                div.innerHTML = `
-                    <span class="file-name">${fileName} ${item.bucketType === 'apk' ? '[APK]' : ''}</span>
-                    <div class="file-actions">
-                        <span class="download-link" onclick="openPwdModal('${item.Key}', '${fileName}', '${item.bucketType}')">下载</span>
-                        <span class="delete-link" onclick="deleteFile('${item.Key}', '${item.bucketType}')">删除</span>
-                    </div>
-                `;
+                const info = document.createElement('div');
+                info.className = 'content-info';
+                const titleEl = document.createElement('div');
+                titleEl.className = 'content-title';
+                const metaEl = document.createElement('div');
+                metaEl.className = 'content-meta';
+                let displayTitle = '';
+                let metaText = '';
+                let actionLabel = '';
+                let actionHandler = null;
+                if (item.type === 'content') {
+                    const { title } = parseContentKey(item.key);
+                    displayTitle = title;
+                    metaText = `文本内容 · ${formatTime(item.time)} · ${formatSize(item.size)}`;
+                    actionLabel = '查看';
+                    actionHandler = () => openContentPwd(item.key);
+                } else {
+                    const { title, fileName, legacy } = parseShareItem(item.key);
+                    displayTitle = title;
+                    metaText = legacy
+                        ? `${formatTime(item.time)} · ${formatSize(item.size)}`
+                        : `${fileName} · ${formatTime(item.time)} · ${formatSize(item.size)}`;
+                    actionLabel = '下载';
+                    actionHandler = () => openPwdModal(item.key, fileName, item.bucketType);
+                }
+                titleEl.textContent = displayTitle;
+                titleEl.title = displayTitle;
+                metaEl.textContent = metaText;
+                metaEl.title = metaText;
+                info.appendChild(titleEl);
+                info.appendChild(metaEl);
+                const actions = document.createElement('div');
+                actions.className = 'file-actions';
+                const actionBtn = document.createElement('span');
+                actionBtn.className = 'download-link';
+                actionBtn.textContent = actionLabel;
+                actionBtn.onclick = actionHandler;
+                actions.appendChild(actionBtn);
+                if (isAdminLogin) {
+                    const delBtn = document.createElement('span');
+                    delBtn.className = 'delete-link';
+                    delBtn.style.display = 'inline-block';
+                    delBtn.textContent = '删除';
+                    delBtn.onclick = () => deleteFile(item.key, item.bucketType);
+                    actions.appendChild(delBtn);
+                }
+                div.appendChild(info);
+                div.appendChild(actions);
                 listEl.appendChild(div);
-                if (isAdminLogin) div.querySelector('.delete-link').style.display = 'inline-block';
             });
         } catch (e) {
-            console.error('加载文件列表失败：', e);
+            console.error('加载列表失败：', e);
             listEl.innerHTML = '<div class="empty-tip">加载失败</div>';
         }
     };
-    const openPwdModal = (key, name, bucketType) => {
-        currentDownloadFile = { key, name, bucketType };
+
+    /* ===== 提取密码 ===== */
+    const openPwdModal = (key, fileName, bucketType) => {
+        currentDownloadFile = { key, name: fileName, bucketType };
+        document.getElementById('pwdModal').style.display = 'flex';
+        document.getElementById('inputPwd').value = '';
+    };
+    const openContentPwd = (key) => {
+        currentDownloadFile = { key, name: parseContentKey(key).title, bucketType: 'content' };
         document.getElementById('pwdModal').style.display = 'flex';
         document.getElementById('inputPwd').value = '';
     };
@@ -762,29 +1048,33 @@
         currentDownloadFile = null;
     };
     const checkPwd = async () => {
-        const inputPwd = document.getElementById('inputPwd').value.trim() || '';
-        if (!currentDownloadFile || !currentDownloadFile.key || !currentDownloadFile.name) {
-            customAlert('下载失败，请重新下载');
+        const inputPwd = document.getElementById('inputPwd').value.trim();
+        if (!currentDownloadFile || !currentDownloadFile.key || !currentDownloadFile.bucketType) {
+            customAlert('操作失败，请重新操作');
             closePwdModal();
             return;
         }
         const { key, name, bucketType } = currentDownloadFile;
-        const full = key.replace('public-share/', '');
-        const underIdx = full.indexOf('_');
-        const correctPwd = underIdx >= 0 ? full.substring(0, underIdx) : '';
-        if (inputPwd !== correctPwd) {
+        const isContent = bucketType === 'content';
+        const parsed = isContent ? parseContentKey(key) : parseShareItem(key);
+        if (inputPwd !== (parsed.pwd || '')) {
             customAlert('密码错误！');
+            return;
+        }
+        if (isContent) {
+            const title = parsed.title;
+            closePwdModal();
+            showContentView(key, title);
             return;
         }
         const isApkBucket = bucketType === 'apk';
         const cosInstance = isApkBucket ? cos2 : cos1;
         const bucketConfig = isApkBucket ? BUCKET2 : BUCKET1;
+        const pureFileName = parsed.fileName || name || 'download';
         try {
-            let pureFileName = full.split('_').pop() || name;
             let downloadUrl = '';
             if (isApkBucket) {
-                const encodedKey = encodeURIComponent(key);
-                downloadUrl = `${bucketConfig.domain}/${encodedKey}`;
+                downloadUrl = `${bucketConfig.domain}/${encodeURIComponent(key)}`;
             } else {
                 downloadUrl = await cosInstance.getObjectUrl({
                     Bucket: bucketConfig.name,
@@ -804,10 +1094,12 @@
             console.log('开始下载：', pureFileName);
         } catch (err) {
             console.error('下载失败：', err);
-            customAlert('下载失败，');
+            customAlert('下载失败');
             closePwdModal();
         }
     };
+
+    /* ===== 删除（仅管理员）===== */
     const deleteFile = async (key, bucketType) => {
         if (!isAdminLogin) {
             customAlert('请先管理员登录');
@@ -819,7 +1111,6 @@
             const isApkBucket = bucketType === 'apk';
             const cosInstance = isApkBucket ? cos2 : cos1;
             const bucketConfig = isApkBucket ? BUCKET2 : BUCKET1;
-
             await cosInstance.deleteObject({
                 Bucket: bucketConfig.name,
                 Region: bucketConfig.region,
@@ -830,6 +1121,99 @@
             console.error('删除失败：', e);
             customAlert('删除失败');
         }
+    };
+
+    /* ===== 内容查看 / 复制 ===== */
+    const showContentView = async (key, title) => {
+        const modal = document.getElementById('contentModal');
+        const titleEl = document.getElementById('contentModalTitle');
+        const viewEl = document.getElementById('contentView');
+        titleEl.textContent = title;
+        viewEl.textContent = '加载中...';
+        currentViewText = '';
+        modal.style.display = 'flex';
+        try {
+            const res = await cos1.getObject({
+                Bucket: BUCKET1.name,
+                Region: BUCKET1.region,
+                Key: key
+            });
+            currentViewText = typeof res.Body === 'string' ? res.Body : String(res.Body || '');
+            viewEl.textContent = currentViewText || '（空内容）';
+        } catch (err) {
+            console.error('内容加载失败：', err);
+            viewEl.textContent = '内容加载失败';
+        }
+    };
+    const closeContentModal = () => {
+        document.getElementById('contentModal').style.display = 'none';
+        currentViewText = '';
+    };
+    const legacyCopyText = (text) => {
+        try {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.setAttribute('readonly', '');
+            ta.style.position = 'fixed';
+            ta.style.top = '0';
+            ta.style.left = '-9999px';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.focus();
+            ta.select();
+            ta.setSelectionRange(0, text.length);
+            const ok = document.execCommand('copy');
+            document.body.removeChild(ta);
+            return !!ok;
+        } catch (e) {
+            console.error('execCommand 复制失败：', e);
+            return false;
+        }
+    };
+    const selectContentViewText = () => {
+        try {
+            const node = document.getElementById('contentView');
+            const range = document.createRange();
+            range.selectNodeContents(node);
+            const sel = window.getSelection();
+            sel.removeAllRanges();
+            sel.addRange(range);
+            return true;
+        } catch (e) {
+            return false;
+        }
+    };
+    const copyContent = async () => {
+        if (!currentViewText) {
+            customAlert('暂无可复制的内容');
+            return;
+        }
+        // 1) Clipboard API：仅 https 且浏览器授予剪贴板权限时可用（iframe/预览面板里常被拦截）
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            try {
+                await navigator.clipboard.writeText(currentViewText);
+                customAlert('已复制内容');
+                return;
+            } catch (err) {
+                console.warn('Clipboard API 不可用，改用 execCommand：', err);
+            }
+        }
+        // 2) 隐藏 textarea + execCommand('copy')
+        if (legacyCopyText(currentViewText)) {
+            customAlert('已复制内容');
+            return;
+        }
+        // 3) 兜底：选中可见正文，让用户手动 Ctrl+C
+        selectContentViewText();
+        customAlert('浏览器拦截了自动复制，已选中内容，请按 Ctrl+C 复制');
+    };
+
+    /* ===== 初始化 ===== */
+    window.onload = () => {
+        loadAllCloudFiles();
+        document.getElementById('fileInput').addEventListener('change', handleFileSelect);
+        document.getElementById('contentText').addEventListener('input', syncUploadBtn);
+        syncUploadBtn();
     };
 </script>
 <div class="custom-alert-modal" id="customAlertModal">
