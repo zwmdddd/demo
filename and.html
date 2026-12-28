@@ -438,25 +438,80 @@
         .tile-btn:hover { filter: brightness(1.12); }
         .tile-btn.view { background: #3498db; }
         .tile-btn.save { background: #27ae60; }
-        .tile-del {
-            position: absolute;
-            top: 6px;
-            right: 6px;
-            z-index: 2;
-            width: 22px;
-            height: 22px;
-            padding: 0;
-            border: none;
-            border-radius: 50%;
-            background: #e74c3c;
-            color: white;
-            font-size: 15px;
-            line-height: 22px;
-            text-align: center;
-            cursor: pointer;
-            display: none;
+        body.admin-mode { padding-top: 56px; }
+        .admin-bar { display: none; }
+        .admin-bar.show {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 12px;
+            padding: 8px 10px;
+            border: 1px solid #ecf0f1;
+            background: #f8f9fa;
+            border-radius: 8px;
+            font-size: 13px;
+            color: #2c3e50;
         }
-        .tile-del:hover { background: #c0392b; }
+        .admin-check-all {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            cursor: pointer;
+            user-select: none;
+        }
+        .admin-check-all input {
+            width: 15px;
+            height: 15px;
+            cursor: pointer;
+            accent-color: #3498db;
+        }
+        .admin-count { color: #7f8c8d; }
+        .admin-del-btn {
+            margin-left: auto;
+            padding: 6px 12px;
+            border: none;
+            border-radius: 6px;
+            background: #e74c3c;
+            color: #fff;
+            font-size: 13px;
+            cursor: pointer;
+            font-family: inherit;
+            transition: background 0.2s;
+        }
+        .admin-del-btn:hover { background: #c0392b; }
+        .admin-del-btn:disabled { background: #bdc3c7; cursor: not-allowed; }
+        .file-tile.admin-selectable { cursor: pointer; user-select: none; }
+        .file-tile.selected {
+            box-shadow: 0 0 0 2px #3498db;
+            border-color: #3498db;
+        }
+        .tile-check {
+            position: absolute;
+            top: 7px;
+            left: 7px;
+            z-index: 3;
+            width: 18px;
+            height: 18px;
+            box-sizing: border-box;
+            border-radius: 4px;
+            border: 1.5px solid #b0bec5;
+            background: rgba(255, 255, 255, 0.92);
+        }
+        .file-tile.selected .tile-check {
+            background: #3498db;
+            border-color: #3498db;
+        }
+        .file-tile.selected .tile-check::after {
+            content: '';
+            position: absolute;
+            left: 5px;
+            top: 1px;
+            width: 4px;
+            height: 9px;
+            border: solid #fff;
+            border-width: 0 2px 2px 0;
+            transform: rotate(45deg);
+        }
         .file-info-rows {
             display: flex;
             flex-direction: column;
@@ -825,6 +880,14 @@
             </div>
         </div>
     </div>
+    <div class="admin-bar" id="adminBar">
+        <label class="admin-check-all">
+            <input type="checkbox" id="selectAllChk" onchange="toggleSelectAll(this.checked)">
+            <span>全选</span>
+        </label>
+        <span class="admin-count" id="selCount">已选 0 项</span>
+        <button type="button" class="admin-del-btn" id="delSelBtn" onclick="deleteSelected()" disabled>删除选中</button>
+    </div>
     <div class="file-list" id="fileList">
         <div class="empty-tip">暂无文件，请先上传</div>
     </div>
@@ -889,6 +952,9 @@
     let currentDownloadFile = null;
     let selectedFiles = [];
     let currentViewText = '';
+    let selectedItems = new Map();
+    let currentItems = [];
+    let currentTiles = new Map();
 
     /* ===== 基础工具 ===== */
     const isApkFile = (fileName) => fileName.toLowerCase().endsWith('.apk');
@@ -1014,13 +1080,18 @@
     const updatePageLayout = () => {
         const uploadSection = document.getElementById('uploadSection');
         const container = document.querySelector('.container');
+        document.body.classList.toggle('admin-mode', isAdminLogin);
+        const adminBar = document.getElementById('adminBar');
+        if (adminBar) adminBar.classList.toggle('show', isAdminLogin);
         if (isAdminLogin) {
             uploadSection.style.display = 'none';
             container.style.gap = '10px';
         } else {
             uploadSection.style.display = 'block';
             container.style.gap = '15px';
+            selectedItems.clear();
         }
+        refreshSelectionUI();
     };
     const openLoginModal = () => {
         document.getElementById('loginModal').style.display = 'flex';
@@ -1179,8 +1250,12 @@
                 }
             });
             items.sort((a, b) => new Date(b.time) - new Date(a.time));
+            currentItems = items;
+            currentTiles = new Map();
+            selectedItems.clear();
             if (!items.length) {
                 listEl.innerHTML = '<div class="empty-tip">暂无文件</div>';
+                refreshSelectionUI();
                 return;
             }
             listEl.innerHTML = '';
@@ -1219,36 +1294,34 @@
                 metaEl.title = metaText;
                 tile.appendChild(titleEl);
                 tile.appendChild(metaEl);
-                const overlay = document.createElement('div');
-                overlay.className = 'tile-actions';
-                const btnView = document.createElement('button');
-                btnView.type = 'button';
-                btnView.className = 'tile-btn view';
-                btnView.textContent = '查看';
-                btnView.onclick = viewHandler;
-                const btnSecond = document.createElement('button');
-                btnSecond.type = 'button';
-                btnSecond.className = 'tile-btn save';
-                btnSecond.textContent = secondLabel;
-                btnSecond.onclick = secondHandler;
-                overlay.appendChild(btnView);
-                overlay.appendChild(btnSecond);
-                tile.appendChild(overlay);
                 if (isAdminLogin) {
-                    const delBtn = document.createElement('button');
-                    delBtn.type = 'button';
-                    delBtn.className = 'tile-del';
-                    delBtn.style.display = 'block';
-                    delBtn.textContent = '×';
-                    delBtn.title = '删除';
-                    delBtn.onclick = (e) => {
-                        e.stopPropagation();
-                        deleteFile(item.key, item.bucketType);
-                    };
-                    tile.appendChild(delBtn);
+                    // 管理员删除模式：只勾选，不显示查看/下载
+                    tile.classList.add('admin-selectable');
+                    const chk = document.createElement('span');
+                    chk.className = 'tile-check';
+                    tile.appendChild(chk);
+                    tile.onclick = () => toggleSelect(item.key);
+                } else {
+                    const overlay = document.createElement('div');
+                    overlay.className = 'tile-actions';
+                    const btnView = document.createElement('button');
+                    btnView.type = 'button';
+                    btnView.className = 'tile-btn view';
+                    btnView.textContent = '查看';
+                    btnView.onclick = viewHandler;
+                    const btnSecond = document.createElement('button');
+                    btnSecond.type = 'button';
+                    btnSecond.className = 'tile-btn save';
+                    btnSecond.textContent = secondLabel;
+                    btnSecond.onclick = secondHandler;
+                    overlay.appendChild(btnView);
+                    overlay.appendChild(btnSecond);
+                    tile.appendChild(overlay);
                 }
+                currentTiles.set(item.key, tile);
                 listEl.appendChild(tile);
             });
+            refreshSelectionUI();
         } catch (e) {
             console.error('加载列表失败：', e);
             listEl.innerHTML = '<div class="empty-tip">加载失败</div>';
@@ -1370,27 +1443,60 @@
     };
 
     /* ===== 删除（仅管理员）===== */
-    const deleteFile = async (key, bucketType) => {
+    const refreshSelectionUI = () => {
+        const countEl = document.getElementById('selCount');
+        const delBtn = document.getElementById('delSelBtn');
+        const chk = document.getElementById('selectAllChk');
+        if (!countEl || !delBtn || !chk) return;
+        currentTiles.forEach((el, key) => el.classList.toggle('selected', selectedItems.has(key)));
+        const total = currentTiles.size;
+        const n = selectedItems.size;
+        countEl.textContent = `已选 ${n} 项`;
+        delBtn.disabled = n === 0;
+        delBtn.textContent = n ? `删除选中（${n}）` : '删除选中';
+        chk.checked = total > 0 && n === total;
+        chk.indeterminate = n > 0 && n < total;
+    };
+    const toggleSelect = (key) => {
+        if (!isAdminLogin) return;
+        if (selectedItems.has(key)) selectedItems.delete(key);
+        else selectedItems.set(key, currentItems.find(it => it.key === key)?.bucketType || 'normal');
+        refreshSelectionUI();
+    };
+    const toggleSelectAll = (checked) => {
+        if (!isAdminLogin) return;
+        selectedItems.clear();
+        if (checked) currentItems.forEach(it => selectedItems.set(it.key, it.bucketType));
+        refreshSelectionUI();
+    };
+    const deleteSelected = async () => {
         if (!isAdminLogin) {
             customAlert('请先管理员登录');
             openLoginModal();
             return;
         }
-        if (!confirm('确定删除？')) return;
-        try {
+        const entries = [...selectedItems.entries()];
+        if (!entries.length) return;
+        if (!confirm(`确定删除选中的 ${entries.length} 项？`)) return;
+        const delBtn = document.getElementById('delSelBtn');
+        delBtn.disabled = true;
+        const results = await Promise.allSettled(entries.map(([key, bucketType]) => {
             const isApkBucket = bucketType === 'apk';
             const cosInstance = isApkBucket ? cos2 : cos1;
             const bucketConfig = isApkBucket ? BUCKET2 : BUCKET1;
-            await cosInstance.deleteObject({
+            return cosInstance.deleteObject({
                 Bucket: bucketConfig.name,
                 Region: bucketConfig.region,
                 Key: key
             });
-            loadAllCloudFiles();
-        } catch (e) {
-            console.error('删除失败：', e);
-            customAlert('删除失败');
-        }
+        }));
+        const okCount = results.filter(r => r.status === 'fulfilled').length;
+        const failCount = results.length - okCount;
+        if (failCount) console.error('部分删除失败：', results.filter(r => r.status === 'rejected'));
+        selectedItems.clear();
+        await loadAllCloudFiles();
+        refreshSelectionUI();
+        customAlert(failCount ? `已删除 ${okCount} 项，${failCount} 项删除失败` : `已删除 ${okCount} 项`);
     };
 
     /* ===== 内容查看 / 复制 ===== */
