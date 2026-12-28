@@ -15,7 +15,7 @@
         body {
             background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
             min-height: 100vh;
-            padding: 15px 20px;
+            padding: 8px 20px 15px;
             font-size: 16px;
             display: flex;
             flex-direction: column;
@@ -61,7 +61,7 @@
             display: flex;
             flex-direction: column;
             gap: 15px;
-            margin-top: 10px;
+            margin-top: 0;
         }
         .login-modal {
             position: fixed;
@@ -267,12 +267,74 @@
             cursor: not-allowed;
         }
         .file-list-section {
+            position: relative;
+            width: 100%;
+            margin-top: 15px;
             background: rgba(255, 255, 255, 0.95);
             border-radius: 12px;
             padding: 20px !important;
             box-shadow: 0 4px 12px rgba(0,0,0,0.1);
-            width: 100%;
         }
+        .type-legend {
+            position: absolute;
+            top: 18px;
+            right: 18px;
+            z-index: 5;
+            font-size: 12px;
+            line-height: 1.4;
+            color: #7f8c8d;
+            background: #fff;
+            border: 1px solid #dfe6ec;
+            border-radius: 10px;
+            padding: 3px 9px;
+            cursor: default;
+            user-select: none;
+            outline: none;
+            transition: color 0.2s, border-color 0.2s;
+        }
+        .type-legend:hover,
+        .type-legend:focus {
+            color: #3498db;
+            border-color: #3498db;
+        }
+        .type-legend-tip {
+            display: none;
+            position: absolute;
+            top: 100%;
+            right: -1px;
+            padding-top: 8px;
+        }
+        .type-legend:hover .type-legend-tip,
+        .type-legend:focus .type-legend-tip {
+            display: block;
+        }
+        .type-legend-box {
+            background: #fff;
+            border: 1px solid #e6ebf0;
+            border-radius: 8px;
+            box-shadow: 0 6px 18px rgba(0,0,0,0.12);
+            padding: 8px 12px;
+            white-space: nowrap;
+        }
+        .type-legend-box div {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            line-height: 1.9;
+            color: #2c3e50;
+        }
+        .type-legend-box i {
+            display: inline-block;
+            width: 14px;
+            height: 14px;
+            border-radius: 4px;
+            border: 1px solid rgba(0,0,0,0.08);
+            flex: none;
+        }
+        .type-legend-box .lg-file { background: #e3effc; }
+        .type-legend-box .lg-text { background: #e3f6ec; }
+        .type-legend-box .lg-image { background: #fdeee0; }
         .file-list-section h3 {
             color: #2c3e50;
             margin-bottom: 15px;
@@ -281,65 +343,185 @@
             text-align: center;
         }
         .file-list {
-            max-height: 265px;
+            max-height: 430px;
             overflow-y: auto;
             border-top: 1px solid #ecf0f1;
-            padding-top: 10px;
+            padding-top: 12px;
             width: 100%;
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(124px, 1fr));
+            gap: 12px;
+            align-content: start;
         }
-        .file-item {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 10px;
-            border-bottom: 1px solid #ecf0f1;
-            border-radius: 8px;
-            margin-bottom: 6px;
+        .file-list .empty-tip {
+            grid-column: 1 / -1;
+        }
+        .file-tile {
+            position: relative;
+            aspect-ratio: 1 / 1;
             background: #f8f9fa;
-            transition: background 0.2s;
+            border: 1px solid rgba(0,0,0,0.06);
+            border-radius: 10px;
+            padding: 10px 8px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            overflow: hidden;
+            transition: background 0.2s, box-shadow 0.2s;
         }
-        .file-item:hover {background: #f1f2f6;}
-        .file-name {
-            flex: 1;
+        .file-tile.tile-file { background: #e3effc; }
+        .file-tile.tile-text { background: #e3f6ec; }
+        .file-tile.tile-image { background: #fdeee0; }
+        .file-tile:hover {
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        .file-tile.tile-file:hover { background: #d7e8fa; }
+        .file-tile.tile-text:hover { background: #d4f0e0; }
+        .file-tile.tile-image:hover { background: #f9e3d0; }
+        .tile-title {
+            width: 100%;
+            font-size: 13px;
+            font-weight: 500;
+            color: #2c3e50;
+            line-height: 1.45;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            word-break: break-all;
+        }
+        .tile-meta {
+            width: 100%;
+            margin-top: 6px;
+            font-size: 11px;
+            color: #95a5a6;
             overflow: hidden;
             text-overflow: ellipsis;
             white-space: nowrap;
-            font-weight: 500;
-            font-size: 14px;
-            color: #2c3e50;
         }
-        .file-actions {
+        .tile-actions {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            z-index: 1;
+            background: rgba(44, 62, 80, 0.88);
             display: flex;
+            align-items: center;
+            justify-content: center;
             gap: 8px;
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+            transition: opacity 0.2s, visibility 0.2s;
         }
-        .download-link {
-            color: #27ae60;
-            cursor: pointer;
-            font-weight: 500;
-            padding: 4px 8px;
+        .file-tile:hover .tile-actions,
+        .file-tile:focus-within .tile-actions {
+            opacity: 1;
+            visibility: visible;
+            pointer-events: auto;
+        }
+        .tile-btn {
+            padding: 6px 10px;
             font-size: 13px;
+            line-height: 1.2;
             border-radius: 6px;
-            border: 1px solid #27ae60;
-            transition: all 0.3s;
-        }
-        .download-link:hover {
-            background: #27ae60;
+            border: none;
             color: white;
-        }
-        .delete-link {
-            color: #e74c3c;
             cursor: pointer;
-            font-weight: 500;
-            padding: 4px 8px;
-            font-size: 13px;
-            border-radius: 6px;
-            border: 1px solid #e74c3c;
-            transition: all 0.3s;
-            display: none;
+            transition: filter 0.2s;
+            font-family: inherit;
         }
-        .delete-link:hover {
+        .tile-btn:hover { filter: brightness(1.12); }
+        .tile-btn.view { background: #3498db; }
+        .tile-btn.save { background: #27ae60; }
+        .tile-del {
+            position: absolute;
+            top: 6px;
+            right: 6px;
+            z-index: 2;
+            width: 22px;
+            height: 22px;
+            padding: 0;
+            border: none;
+            border-radius: 50%;
             background: #e74c3c;
             color: white;
+            font-size: 15px;
+            line-height: 22px;
+            text-align: center;
+            cursor: pointer;
+            display: none;
+        }
+        .tile-del:hover { background: #c0392b; }
+        .file-info-rows {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            background: #f8f9fa;
+            border: 1px solid #ecf0f1;
+            border-radius: 8px;
+            padding: 12px;
+        }
+        .file-info-row {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            font-size: 14px;
+            color: #7f8c8d;
+        }
+        .file-info-row b {
+            color: #2c3e50;
+            font-weight: 500;
+            text-align: right;
+            word-break: break-all;
+        }
+        @media (hover: none) {
+            .tile-actions {
+                opacity: 1;
+                visibility: visible;
+                pointer-events: auto;
+                background: rgba(44, 62, 80, 0.55);
+            }
+        }
+        @media (max-width: 480px) {
+            .file-list-section h3 {
+                padding: 0 54px;
+                margin-bottom: 10px;
+            }
+            .type-legend {
+                top: 15px;
+                right: 14px;
+                font-size: 11px;
+                padding: 2px 7px;
+            }
+            .file-list {
+                grid-template-columns: repeat(auto-fill, minmax(98px, 1fr));
+                gap: 10px;
+                padding-top: 10px;
+                max-height: none;
+            }
+            .file-tile {
+                padding: 8px 6px;
+                border-radius: 8px;
+            }
+            .tile-title {
+                font-size: 12px;
+            }
+            .tile-meta {
+                font-size: 10px;
+                margin-top: 4px;
+            }
+            .tile-actions {
+                gap: 6px;
+            }
+            .tile-btn {
+                padding: 5px 8px;
+                font-size: 12px;
+            }
         }
         .pwd-modal {
             position: fixed;
@@ -479,7 +661,7 @@
         .content-textarea {
             width: 100%;
             max-width: 500px;
-            min-height: 160px;
+            min-height: 90px;
             padding: 10px 12px;
             border: 1px solid #ddd;
             border-radius: 8px;
@@ -493,7 +675,7 @@
         .content-textarea:focus { border-color: #3498db; }
         .content-textarea::placeholder {
             text-align: center;
-            line-height: 140px;
+            line-height: 66px;
             color: #999;
         }
         .content-textarea:disabled {
@@ -631,11 +813,20 @@
             </div>
         </div>
     </div>
-    <div class="file-list-section" id="fileListSection">
-        <h3>文件列表</h3>
-        <div class="file-list" id="fileList">
-            <div class="empty-tip">暂无文件，请先上传</div>
+</div>
+<div class="file-list-section" id="fileListSection">
+    <h3>文件列表</h3>
+    <div class="type-legend" tabindex="0">说明
+        <div class="type-legend-tip">
+            <div class="type-legend-box">
+                <div><i class="lg-file"></i>文件</div>
+                <div><i class="lg-text"></i>文本</div>
+                <div><i class="lg-image"></i>图片</div>
+            </div>
         </div>
+    </div>
+    <div class="file-list" id="fileList">
+        <div class="empty-tip">暂无文件，请先上传</div>
     </div>
 </div>
 <div class="pwd-modal" id="pwdModal">
@@ -656,6 +847,21 @@
         <div class="content-modal-btns">
             <button class="confirm-btn" onclick="copyContent()">复制内容</button>
             <button class="cancel-btn" onclick="closeContentModal()">关闭</button>
+        </div>
+    </div>
+</div>
+<!-- 文件信息弹窗 -->
+<div class="content-modal" id="fileInfoModal">
+    <div class="content-modal-box" style="max-width: 420px;">
+        <div class="content-modal-title" id="fileInfoTitle"></div>
+        <div class="file-info-rows">
+            <div class="file-info-row"><span>文件名</span><b id="fileInfoName"></b></div>
+            <div class="file-info-row"><span>大小</span><b id="fileInfoSize"></b></div>
+            <div class="file-info-row"><span>上传时间</span><b id="fileInfoTime"></b></div>
+        </div>
+        <div class="content-modal-btns">
+            <button class="confirm-btn" onclick="downloadFromInfo()">下载</button>
+            <button class="cancel-btn" onclick="closeFileInfoModal()">关闭</button>
         </div>
     </div>
 </div>
@@ -731,6 +937,11 @@
             };
         }
         return { pwd, title: rest2 || '未命名', fileName: rest2 || '未命名文件', legacy: true };
+    };
+    const IMAGE_EXTS = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'svg', 'ico', 'avif', 'heic', 'tif', 'tiff'];
+    const isImageName = (name) => {
+        const m = /\.([a-z0-9]+)$/i.exec(name || '');
+        return !!m && IMAGE_EXTS.includes(m[1].toLowerCase());
     };
     const parseContentKey = (key) => {
         const { pwd, rest2 } = splitKeyBase(key);
@@ -974,57 +1185,69 @@
             }
             listEl.innerHTML = '';
             items.forEach(item => {
-                const div = document.createElement('div');
-                div.className = 'file-item';
-                const info = document.createElement('div');
-                info.className = 'content-info';
+                const tile = document.createElement('div');
+                tile.className = 'file-tile';
                 const titleEl = document.createElement('div');
-                titleEl.className = 'content-title';
+                titleEl.className = 'tile-title';
                 const metaEl = document.createElement('div');
-                metaEl.className = 'content-meta';
+                metaEl.className = 'tile-meta';
                 let displayTitle = '';
                 let metaText = '';
-                let actionLabel = '';
-                let actionHandler = null;
+                let viewHandler = null;
+                let secondLabel = '';
+                let secondHandler = null;
                 if (item.type === 'content') {
                     const { title } = parseContentKey(item.key);
                     displayTitle = title;
-                    metaText = `文本内容 · ${formatTime(item.time)} · ${formatSize(item.size)}`;
-                    actionLabel = '查看';
-                    actionHandler = () => openContentPwd(item.key);
+                    metaText = formatTime(item.time);
+                    tile.classList.add('tile-text');
+                    viewHandler = () => openContentPwd(item.key, 'view');
+                    secondLabel = '复制';
+                    secondHandler = () => openContentPwd(item.key, 'copy');
                 } else {
-                    const { title, fileName, legacy } = parseShareItem(item.key);
+                    const { title, fileName } = parseShareItem(item.key);
                     displayTitle = title;
-                    metaText = legacy
-                        ? `${formatTime(item.time)} · ${formatSize(item.size)}`
-                        : `${fileName} · ${formatTime(item.time)} · ${formatSize(item.size)}`;
-                    actionLabel = '下载';
-                    actionHandler = () => openPwdModal(item.key, fileName, item.bucketType);
+                    metaText = formatTime(item.time);
+                    tile.classList.add(isImageName(fileName) ? 'tile-image' : 'tile-file');
+                    viewHandler = () => openFilePwd(item, fileName, 'view');
+                    secondLabel = '下载';
+                    secondHandler = () => openFilePwd(item, fileName, 'download');
                 }
                 titleEl.textContent = displayTitle;
                 titleEl.title = displayTitle;
                 metaEl.textContent = metaText;
                 metaEl.title = metaText;
-                info.appendChild(titleEl);
-                info.appendChild(metaEl);
-                const actions = document.createElement('div');
-                actions.className = 'file-actions';
-                const actionBtn = document.createElement('span');
-                actionBtn.className = 'download-link';
-                actionBtn.textContent = actionLabel;
-                actionBtn.onclick = actionHandler;
-                actions.appendChild(actionBtn);
+                tile.appendChild(titleEl);
+                tile.appendChild(metaEl);
+                const overlay = document.createElement('div');
+                overlay.className = 'tile-actions';
+                const btnView = document.createElement('button');
+                btnView.type = 'button';
+                btnView.className = 'tile-btn view';
+                btnView.textContent = '查看';
+                btnView.onclick = viewHandler;
+                const btnSecond = document.createElement('button');
+                btnSecond.type = 'button';
+                btnSecond.className = 'tile-btn save';
+                btnSecond.textContent = secondLabel;
+                btnSecond.onclick = secondHandler;
+                overlay.appendChild(btnView);
+                overlay.appendChild(btnSecond);
+                tile.appendChild(overlay);
                 if (isAdminLogin) {
-                    const delBtn = document.createElement('span');
-                    delBtn.className = 'delete-link';
-                    delBtn.style.display = 'inline-block';
-                    delBtn.textContent = '删除';
-                    delBtn.onclick = () => deleteFile(item.key, item.bucketType);
-                    actions.appendChild(delBtn);
+                    const delBtn = document.createElement('button');
+                    delBtn.type = 'button';
+                    delBtn.className = 'tile-del';
+                    delBtn.style.display = 'block';
+                    delBtn.textContent = '×';
+                    delBtn.title = '删除';
+                    delBtn.onclick = (e) => {
+                        e.stopPropagation();
+                        deleteFile(item.key, item.bucketType);
+                    };
+                    tile.appendChild(delBtn);
                 }
-                div.appendChild(info);
-                div.appendChild(actions);
-                listEl.appendChild(div);
+                listEl.appendChild(tile);
             });
         } catch (e) {
             console.error('加载列表失败：', e);
@@ -1033,13 +1256,26 @@
     };
 
     /* ===== 提取密码 ===== */
-    const openPwdModal = (key, fileName, bucketType) => {
-        currentDownloadFile = { key, name: fileName, bucketType };
+    const openFilePwd = (item, fileName, action) => {
+        currentDownloadFile = {
+            key: item.key,
+            name: fileName,
+            bucketType: item.bucketType,
+            title: parseShareItem(item.key).title,
+            size: item.size,
+            time: item.time,
+            action: action || 'view'
+        };
         document.getElementById('pwdModal').style.display = 'flex';
         document.getElementById('inputPwd').value = '';
     };
-    const openContentPwd = (key) => {
-        currentDownloadFile = { key, name: parseContentKey(key).title, bucketType: 'content' };
+    const openContentPwd = (key, action) => {
+        currentDownloadFile = {
+            key,
+            name: parseContentKey(key).title,
+            bucketType: 'content',
+            action: action || 'view'
+        };
         document.getElementById('pwdModal').style.display = 'flex';
         document.getElementById('inputPwd').value = '';
     };
@@ -1054,23 +1290,38 @@
             closePwdModal();
             return;
         }
-        const { key, name, bucketType } = currentDownloadFile;
+        const pending = currentDownloadFile;
+        const { key, name, bucketType, action } = pending;
         const isContent = bucketType === 'content';
         const parsed = isContent ? parseContentKey(key) : parseShareItem(key);
         if (inputPwd !== (parsed.pwd || '')) {
             customAlert('密码错误！');
             return;
         }
+        closePwdModal();
         if (isContent) {
-            const title = parsed.title;
-            closePwdModal();
-            showContentView(key, title);
+            if (action === 'copy') fetchContentAndCopy(key, parsed.title);
+            else showContentView(key, parsed.title);
             return;
         }
+        const pureFileName = parsed.fileName || name || 'download';
+        if (action === 'view') {
+            showFileInfo({
+                key,
+                bucketType,
+                fileName: pureFileName,
+                title: parsed.title,
+                size: pending.size,
+                time: pending.time
+            });
+            return;
+        }
+        startFileDownload(key, bucketType, pureFileName);
+    };
+    const startFileDownload = async (key, bucketType, pureFileName) => {
         const isApkBucket = bucketType === 'apk';
         const cosInstance = isApkBucket ? cos2 : cos1;
         const bucketConfig = isApkBucket ? BUCKET2 : BUCKET1;
-        const pureFileName = parsed.fileName || name || 'download';
         try {
             let downloadUrl = '';
             if (isApkBucket) {
@@ -1090,13 +1341,32 @@
             document.body.appendChild(a);
             a.click();
             document.body.removeChild(a);
-            closePwdModal();
             console.log('开始下载：', pureFileName);
         } catch (err) {
             console.error('下载失败：', err);
             customAlert('下载失败');
-            closePwdModal();
         }
+    };
+
+    /* ===== 文件信息弹窗 ===== */
+    let currentInfoFile = null;
+    const showFileInfo = (info) => {
+        currentInfoFile = info;
+        document.getElementById('fileInfoTitle').textContent = info.title || '文件信息';
+        document.getElementById('fileInfoName').textContent = info.fileName;
+        document.getElementById('fileInfoSize').textContent = formatSize(info.size) || '-';
+        document.getElementById('fileInfoTime').textContent = formatTime(info.time) || '-';
+        document.getElementById('fileInfoModal').style.display = 'flex';
+    };
+    const closeFileInfoModal = () => {
+        document.getElementById('fileInfoModal').style.display = 'none';
+        currentInfoFile = null;
+    };
+    const downloadFromInfo = () => {
+        if (!currentInfoFile) return;
+        const { key, bucketType, fileName } = currentInfoFile;
+        closeFileInfoModal();
+        startFileDownload(key, bucketType, fileName);
     };
 
     /* ===== 删除（仅管理员）===== */
@@ -1183,27 +1453,52 @@
             return false;
         }
     };
-    const copyContent = async () => {
-        if (!currentViewText) {
-            customAlert('暂无可复制的内容');
-            return;
-        }
+    const copyTextToClipboard = async (text) => {
         // 1) Clipboard API：仅 https 且浏览器授予剪贴板权限时可用（iframe/预览面板里常被拦截）
         if (navigator.clipboard && navigator.clipboard.writeText) {
             try {
-                await navigator.clipboard.writeText(currentViewText);
-                customAlert('已复制内容');
-                return;
+                await navigator.clipboard.writeText(text);
+                return true;
             } catch (err) {
                 console.warn('Clipboard API 不可用，改用 execCommand：', err);
             }
         }
         // 2) 隐藏 textarea + execCommand('copy')
-        if (legacyCopyText(currentViewText)) {
+        return legacyCopyText(text);
+    };
+    const fetchContentAndCopy = async (key, title) => {
+        try {
+            const res = await cos1.getObject({
+                Bucket: BUCKET1.name,
+                Region: BUCKET1.region,
+                Key: key
+            });
+            const text = typeof res.Body === 'string' ? res.Body : String(res.Body || '');
+            if (!text) {
+                customAlert('内容为空，无法复制');
+                return;
+            }
+            if (await copyTextToClipboard(text)) {
+                customAlert('已复制内容');
+                return;
+            }
+            await showContentView(key, title);
+            selectContentViewText();
+            customAlert('浏览器拦截了自动复制，已选中内容，请按 Ctrl+C 复制');
+        } catch (err) {
+            console.error('复制失败：', err);
+            customAlert('复制失败');
+        }
+    };
+    const copyContent = async () => {
+        if (!currentViewText) {
+            customAlert('暂无可复制的内容');
+            return;
+        }
+        if (await copyTextToClipboard(currentViewText)) {
             customAlert('已复制内容');
             return;
         }
-        // 3) 兜底：选中可见正文，让用户手动 Ctrl+C
         selectContentViewText();
         customAlert('浏览器拦截了自动复制，已选中内容，请按 Ctrl+C 复制');
     };
